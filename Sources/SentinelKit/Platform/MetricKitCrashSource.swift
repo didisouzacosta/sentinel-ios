@@ -1,7 +1,8 @@
-#if canImport(MetricKit) && os(iOS)
+#if canImport(MetricKit)
     import MetricKit
 
-    /// Receives MetricKit diagnostics (crashes of earlier sessions, delivered on launch) and queues them as JSON.
+    /// Receives MetricKit diagnostics (crashes of earlier sessions, delivered on a later launch, on iOS and macOS) and
+    /// queues them as JSON.
     final class MetricKitCrashSource: NSObject, MXMetricManagerSubscriber, Sendable {
 
         // MARK: - Properties

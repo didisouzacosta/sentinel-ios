@@ -126,6 +126,61 @@ struct EventBuilderTests {
         #expect(event.debugMeta == nil)
     }
 
+    // MARK: - Event Attributes
+
+    @Test("adds the event's own tags over the custom parameters, and its extras")
+    func eventTagsAndExtras() {
+        let attributes = EventAttributes(
+            tags: ["result": "failure", "plan": "trial"],
+            extras: ["failed_count": "3", "failed_categories": "derivedData, archives"]
+        )
+        let event = builder.event(
+            message: "cleanup_partial_failure",
+            level: .warning,
+            scope: scope,
+            attributes: attributes,
+            at: Date()
+        )
+
+        #expect(event.tags == ["plan": "trial", "result": "failure"])
+        #expect(event.extra == ["failed_count": "3", "failed_categories": "derivedData, archives"])
+    }
+
+    @Test("an error carries its own tags and extras too, and they do not stay for the next event")
+    func errorAttributes() {
+        let scope = scope
+        let tagged = builder.event(
+            for: PaymentError.cardDeclined,
+            addresses: [],
+            scope: scope,
+            attributes: EventAttributes(tags: ["screen": "checkout"], extras: ["attempt": "2"]),
+            at: Date()
+        )
+        let plain = builder.event(for: PaymentError.cardDeclined, addresses: [], scope: scope, at: Date())
+
+        #expect(tagged.tags == ["plan": "pro", "screen": "checkout"])
+        #expect(tagged.extra == ["attempt": "2"])
+        #expect(plain.tags == ["plan": "pro"])
+        #expect(plain.extra == nil)
+    }
+
+    @Test("cuts event tags like custom parameters and extras to the server's limits")
+    func attributeLimits() {
+        let manyExtras = Dictionary(uniqueKeysWithValues: (0..<60).map { (String(format: "k%02d", $0), "v") })
+        let attributes = EventAttributes(
+            tags: [String(repeating: "t", count: 40): String(repeating: "v", count: 300), "  ": "blank"],
+            extras: manyExtras.merging([" alpha ": String(repeating: "x", count: 9000), "": "empty"]) { $1 }
+        )
+        let event = builder.event(message: "m", level: .info, scope: Scope(), attributes: attributes, at: Date())
+        let extra = event.extra ?? [:]
+
+        #expect(event.tags == [String(repeating: "t", count: 32): String(repeating: "v", count: 200)])
+        #expect(extra.count == EventAttributes.maxExtras)
+        #expect(extra["alpha"]?.count == EventAttributes.maxExtraValueLength)
+        #expect(extra[""] == nil)
+        #expect(extra["k58"] == nil)
+    }
+
     // MARK: - Doubles
 
     private enum PaymentError: Error {

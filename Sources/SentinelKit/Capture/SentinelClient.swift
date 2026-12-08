@@ -93,20 +93,20 @@ actor SentinelClient {
 
     // MARK: - Capture
 
-    func capture(error: any Error, addresses: [UInt]) async {
+    func capture(error: any Error, addresses: [UInt], attributes: EventAttributes = EventAttributes()) async {
         guard consent != .revoked else {
             return
         }
 
-        await enqueue(builder.event(for: error, addresses: addresses, scope: scope, at: now()))
+        await enqueue(builder.event(for: error, addresses: addresses, scope: scope, attributes: attributes, at: now()))
     }
 
-    func capture(message: String, level: Level) async {
+    func capture(message: String, level: Level, attributes: EventAttributes = EventAttributes()) async {
         guard consent != .revoked else {
             return
         }
 
-        await enqueue(builder.event(message: message, level: level, scope: scope, at: now()))
+        await enqueue(builder.event(message: message, level: level, scope: scope, attributes: attributes, at: now()))
     }
 
     func addBreadcrumb(_ breadcrumb: Breadcrumb) {
@@ -201,7 +201,12 @@ actor SentinelClient {
         crashSnapshots?.update(makeCrashSnapshot())
     }
 
+    /// Runs `beforeSend`, then writes the event to the queue: what reaches the disk is already what will be sent.
     private func enqueue(_ event: Event) async {
+        guard let event = options.beforeSend.map({ $0(event) }) ?? event else {
+            return
+        }
+
         do {
             let envelope = try Envelope(event: event, sentAt: now())
 

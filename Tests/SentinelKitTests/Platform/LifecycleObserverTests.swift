@@ -11,13 +11,21 @@ struct LifecycleObserverTests {
 
     private static let active = Notification.Name("LifecycleObserverTests.active")
 
+    private static let terminate = Notification.Name("LifecycleObserverTests.terminate")
+
     /// Observes a private center, so nothing reaches the app's real notifications.
-    private func observe(tasks: FakeBackgroundTasks, probe: FlushProbe) -> NotificationCenter {
+    private func observe(
+        tasks: FakeBackgroundTasks,
+        probe: FlushProbe,
+        terminationTimeout: TimeInterval = 5
+    ) -> NotificationCenter {
         let center = NotificationCenter()
         let events = LifecycleEvents(
             center: center,
             didEnterBackground: Self.background,
             didBecomeActive: Self.active,
+            willTerminate: Self.terminate,
+            terminationTimeout: terminationTimeout,
             backgroundTasks: tasks
         )
 
@@ -90,5 +98,38 @@ struct LifecycleObserverTests {
 
         #expect(await probe.flushes == 0)
         #expect(await tasks.log.isEmpty)
+    }
+
+    // MARK: - Termination
+
+    @Test("quitting holds the notification until the send ends, so the queue goes out before the process exits")
+    func terminateWaitsForFlush() async {
+        let tasks = FakeBackgroundTasks()
+        let probe = FlushProbe()
+        let center = observe(tasks: tasks, probe: probe)
+
+        await probe.open()
+        center.post(name: Self.terminate, object: nil)
+
+        #expect(await probe.finished == 1)
+        #expect(await tasks.log.isEmpty)
+    }
+
+    @Test("quitting waits at most the timeout for a send that hangs")
+    func terminateTimesOut() async {
+        let probe = FlushProbe()
+        let center = observe(tasks: FakeBackgroundTasks(), probe: probe, terminationTimeout: 0.2)
+        let start = Date()
+
+        center.post(name: Self.terminate, object: nil)
+
+        let elapsed = Date().timeIntervalSince(start)
+
+        #expect(elapsed >= 0.2)
+        #expect(elapsed < 3)
+        #expect(await probe.finished == 0)
+
+        await probe.open()
+        await probe.wait(flushes: 1)
     }
 }

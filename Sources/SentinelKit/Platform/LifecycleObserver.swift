@@ -1,7 +1,7 @@
 import Foundation
 
-/// Sends the queue when the app goes to the background (holding background time until the send ends) and when it
-/// becomes active again.
+/// Sends the queue when the app goes to the background (holding background time until the send ends), when it
+/// becomes active again and, on macOS, when it quits.
 enum LifecycleObserver {
 
     // MARK: - Type Methods
@@ -33,5 +33,31 @@ enum LifecycleObserver {
         _ = events.center.addObserver(forName: events.didBecomeActive, object: nil, queue: .main) { _ in
             triggerFlush()
         }
+
+        if let willTerminate = events.willTerminate {
+            let timeout = events.terminationTimeout
+
+            // No queue: the block runs on the posting thread (AppKit's main thread), which exits once it returns.
+            _ = events.center.addObserver(forName: willTerminate, object: nil, queue: nil) { _ in
+                flushBeforeExit(flush, timeout: timeout)
+            }
+        }
+    }
+
+    /// Blocks the calling thread until `flush` ends or `timeout` passes.
+    ///
+    /// Bridge: the process exits as soon as the termination notification returns, so the only way to let the send
+    /// finish is to wait for it synchronously. The flush starts off the calling actor (`@concurrent`) and the SDK's
+    /// send path never needs the main thread, so waiting on the main thread cannot deadlock; the timeout bounds how
+    /// long quitting can take when the network is slow.
+    private static func flushBeforeExit(_ flush: @escaping @Sendable () async -> Void, timeout: TimeInterval) {
+        let done = DispatchSemaphore(value: 0)
+
+        Task { @concurrent in
+            await flush()
+            done.signal()
+        }
+
+        _ = done.wait(timeout: .now() + timeout)
     }
 }

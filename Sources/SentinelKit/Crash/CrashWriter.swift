@@ -16,7 +16,8 @@ enum CrashWriter {
 
     // MARK: - Methods
 
-    /// `true` when the crash was written.
+    /// `true` when the crash was written. The event passes through `beforeSend` first; when it drops the event, only
+    /// the marker is left, so MetricKit's copy of the same crash is skipped too.
     @discardableResult
     static func write(
         exceptionName: String,
@@ -42,6 +43,11 @@ enum CrashWriter {
             at: now
         )
 
+        guard let event = snapshot.options.beforeSend.map({ $0(event) }) ?? event else {
+            try? writeMarker(in: snapshot.location.directory, date: now)
+            return false
+        }
+
         do {
             let envelope = try Envelope(event: event, sentAt: now)
 
@@ -52,8 +58,7 @@ enum CrashWriter {
                 to: snapshot.location,
                 date: now
             )
-            try Data(String(now.timeIntervalSince1970).utf8)
-                .write(to: snapshot.location.directory.appendingPathComponent(markerName), options: .atomic)
+            try writeMarker(in: snapshot.location.directory, date: now)
             return true
         } catch {
             return false
@@ -81,5 +86,13 @@ enum CrashWriter {
 
     static func removeMarker(in directory: URL) {
         try? FileManager.default.removeItem(at: directory.appendingPathComponent(markerName))
+    }
+
+    // MARK: - Private Methods
+
+    private static func writeMarker(in directory: URL, date: Date) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(String(date.timeIntervalSince1970).utf8)
+            .write(to: directory.appendingPathComponent(markerName), options: .atomic)
     }
 }

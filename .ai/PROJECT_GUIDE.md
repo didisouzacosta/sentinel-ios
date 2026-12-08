@@ -2,7 +2,7 @@
 
 ## Escopo e fontes de verdade
 
-SentinelKit é uma biblioteca Swift Package Manager para iOS 15+ que envia erros, mensagens e crashes ao Sentinel Lab.
+SentinelKit é uma biblioteca Swift Package Manager para iOS 15+ e macOS 13+ que envia erros, mensagens e crashes ao Sentinel Lab.
 
 As fontes deste checkout são, nesta ordem:
 
@@ -17,12 +17,12 @@ escopo explícito.
 
 ## Baseline efetiva
 
-- Plataforma e versão mínima: iOS 15. macOS 12 declarado só para `swift test` no Mac.
+- Plataformas e versões mínimas: iOS 15 e macOS 13 (plataforma real desde a 0.2.0; antes o macOS servia só para `swift test`).
 - Projeto/workspace: `Package.swift` na raiz (SPM). O app de exemplo fica em `Example/` (`SentinelExample.xcodeproj`, gerado por `xcodegen` a partir de `Example/project.yml`).
 - Schemes ou targets: `SentinelKit` (biblioteca) e `SentinelKitTests` (Swift Testing).
 - Linguagem e versão: Swift 6 (`swiftLanguageModes: [.v6]`, concorrência estrita), toolchain Swift 6.4 / Xcode 27.
-- Dependências permitidas: nenhuma. Só Foundation e os frameworks da Apple (MetricKit e UIKit quando disponível).
-- Requisitos de hardware: dispositivo físico apenas para validar crashes do MetricKit.
+- Dependências permitidas: nenhuma. Só Foundation e os frameworks da Apple (MetricKit, UIKit no iOS e AppKit no macOS).
+- Requisitos de hardware: iPhone físico ou Mac com o app assinado apenas para validar crashes do MetricKit.
 
 ## Coordenação dos subagentes
 
@@ -56,10 +56,11 @@ dependências, navegação, persistência e integrações externas.
 
 - Fonte de verdade de cada estado: o escopo (usuário, tags, breadcrumbs) num `actor` (S2). Os modelos são valores imutáveis.
 - Isolamento de atores e tarefas: nada de `@MainActor` no SDK, exceto ao ler `UIDevice` e no tempo de segundo plano (`BackgroundTaskRunning`, `BackgroundTime`, `UIKitBackgroundTasks`), porque `UIApplication` só pode ser usado no main actor. Nada de `Task.detached` ou `nonisolated(unsafe)`; `@unchecked Sendable` só no `CrashSnapshotStore` (documentado no brief).
+- Pontes síncronas no macOS (documentadas nos tipos): o `willTerminate` espera o envio na main thread com um `DispatchSemaphore` e um `Task { @concurrent in }`, com prazo de 2 s (`LifecycleObserver`); o gancho em `-[NSApplication reportException:]` (`ObjCMethodHook`, instalado uma vez por um `static let` em `AppKitExceptions`) roda na thread do AppKit e só grava pelo `CrashSnapshotStore`.
 - Extensões de app: o SDK não pode citar API indisponível em extensões (`UIApplication.shared` e afins), senão quebra o build de widgets e extensões que o usem. Confira com `swiftc -typecheck -application-extension` (comando em "Testes e validação").
 - Cancelamento: o envio aceita cancelamento e um envelope cancelado continua em disco.
 - Limites: no máximo 50 breadcrumbs e 10 envelopes em disco (o mais antigo é reciclado).
-- Permissões, rede, arquivos e outros efeitos: só rede para o host do DSN, e só com consentimento quando `consent == .required`; arquivos em `Caches/SentinelKit/`; conectividade observada por `NWPathMonitor`.
+- Permissões, rede, arquivos e outros efeitos: só rede para o host do DSN, e só com consentimento quando `consent == .required`; arquivos em `Caches/SentinelKit/` no iOS e em `Caches/<bundle id>/SentinelKit/` no macOS; conectividade observada por `NWPathMonitor`.
 
 ## Regras de implementação
 
@@ -107,13 +108,15 @@ validação em dispositivo físico e de serviços externos.
 
 - Testes unitários: `swift test`.
 - Teste contra servidor real: `SENTINEL_DSN=… SENTINEL_API_TOKEN=… swift test --filter LiveServer`, contra o `wrangler dev` do sentinel-lab (pulado sem `SENTINEL_DSN`).
-- App de exemplo (build e testes do view model): `xcodebuild test -project Example/SentinelExample.xcodeproj -scheme SentinelExample -destination 'platform=iOS Simulator,name=iPhone 17'`.
+- App de exemplo (build e testes do view model): `xcodebuild test -project Example/SentinelExample.xcodeproj -scheme SentinelExample -destination 'platform=iOS Simulator,name=iPhone 17'` e o mesmo com `-destination 'platform=macOS'` (o app é assinado localmente no Mac, sem time).
 - Segurança em extensões: `xcrun -sdk iphonesimulator swiftc -typecheck -parse-as-library -module-name SentinelKit -swift-version 6 -application-extension -target arm64-apple-ios15.0-simulator $(find Sources -name '*.swift')` deve terminar sem erros.
+- Segurança em extensões no macOS: o mesmo comando com `xcrun -sdk macosx` e `-target arm64-apple-macos13.0`.
 - Build e simulador: `xcodebuild test -scheme SentinelKit -destination 'platform=iOS Simulator,name=iPhone 17'`.
+- Crashes no Mac (manual): app de exemplo com um DSN inalcançável e consentimento não decidido, "Crash: NSException" com um clique de mouse de verdade (o `AXPress` da acessibilidade não passa pelo loop de eventos) e "Crash: NSException in background"; cada crash deve deixar um envelope em `~/Library/Caches/<bundle id>/SentinelKit/`.
 - Lint: `scripts/lint-swift.sh --fix` e depois `scripts/lint-swift.sh`.
-- Dispositivo físico: crashes do MetricKit (S3).
+- Dispositivo físico: crashes do MetricKit (S3), no iPhone e no Mac.
 - Serviços live: produção em https://sentinel.adrianosouzacosta.com.br.
-- Validações ainda não executadas: MetricKit em iPhone físico, runtime iOS 15 e envio contra produção (detalhes no brief).
+- Validações ainda não executadas: MetricKit em iPhone físico e em Mac (Developer ID), runtime iOS 15 e envio contra produção (detalhes no brief).
 
 ## Entrega
 

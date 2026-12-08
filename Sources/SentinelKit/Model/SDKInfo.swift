@@ -3,7 +3,7 @@ struct SDKInfo: Hashable, Sendable, Encodable {
 
     // MARK: - Properties
 
-    static let current = SDKInfo(name: "sentinel.cocoa", version: "0.1.0")
+    static let current = SDKInfo(name: "sentinel.cocoa", version: "0.2.0")
 
     let name: String
 

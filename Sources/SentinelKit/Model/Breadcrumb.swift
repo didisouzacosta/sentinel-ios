@@ -1,21 +1,21 @@
 import Foundation
 
 /// Something that happened before an event (a tap, a request, a log line).
-struct Breadcrumb: Hashable, Sendable, Encodable {
+public struct Breadcrumb: Hashable, Sendable, Encodable {
 
-    // MARK: - Properties
+    // MARK: - Public Properties
 
-    var timestamp: Date
+    public var timestamp: Date
 
-    var category: String?
+    public var category: String?
 
-    var message: String?
+    public var message: String?
 
-    var level: Level?
+    public var level: Level?
 
     // MARK: - Initializer
 
-    init(timestamp: Date = Date(), category: String? = nil, message: String? = nil, level: Level? = nil) {
+    public init(timestamp: Date = Date(), category: String? = nil, message: String? = nil, level: Level? = nil) {
         self.timestamp = timestamp
         self.category = category
         self.message = message

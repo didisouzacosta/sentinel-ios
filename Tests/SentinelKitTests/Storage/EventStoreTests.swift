@@ -75,4 +75,28 @@ struct EventStoreTests {
             #expect(pending.count == 1)
         }
     }
+
+    // MARK: - Location
+
+    @Test("on macOS the queue sits in the app's own Caches folder, so two apps with the SDK never share it")
+    func defaultDirectory() {
+        let path = EventStore.defaultDirectory(bundleIdentifier: "com.example.cleaner").path
+
+        #if os(macOS)
+            #expect(path.hasSuffix("/Caches/com.example.cleaner/SentinelKit"))
+        #else
+            #expect(path.hasSuffix("/Caches/SentinelKit"))
+        #endif
+    }
+
+    @Test("a macOS process without a bundle id still gets a folder of its own, named after the process")
+    func defaultDirectoryWithoutBundle() {
+        let path = EventStore.defaultDirectory(bundleIdentifier: nil).path
+
+        #if os(macOS)
+            #expect(path.hasSuffix("/Caches/\(ProcessInfo.processInfo.processName)/SentinelKit"))
+        #else
+            #expect(path.hasSuffix("/Caches/SentinelKit"))
+        #endif
+    }
 }

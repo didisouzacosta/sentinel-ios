@@ -33,12 +33,30 @@ public enum Sentinel {
     // MARK: - Capture
 
     /// Sends an error with the stack of the place that called it.
-    public static func capture(_ error: any Error) {
-        hub.send(.captureError(error, addresses: StackTraceBuilder.currentAddresses()))
+    ///
+    /// - Parameters:
+    ///   - tags: tags of this event only, over the custom parameters (`setCustom`); keys up to 32 characters and
+    ///     values up to 200, as the server indexes them.
+    ///   - extras: extra values of this event only, shown on the event but not indexed (up to 50 keys, values up to
+    ///     8000 characters). Use them for long texts that do not fit in a tag. No personal data.
+    public static func capture(_ error: any Error, tags: [String: String] = [:], extras: [String: String] = [:]) {
+        hub.send(
+            .captureError(
+                error,
+                addresses: StackTraceBuilder.currentAddresses(),
+                EventAttributes(tags: tags, extras: extras)
+            )
+        )
     }
 
-    public static func capture(message: String, level: Level = .info) {
-        hub.send(.captureMessage(message, level))
+    /// Sends a message. `tags` and `extras` belong to this event only, as in `capture(_:tags:extras:)`.
+    public static func capture(
+        message: String,
+        level: Level = .info,
+        tags: [String: String] = [:],
+        extras: [String: String] = [:]
+    ) {
+        hub.send(.captureMessage(message, level, EventAttributes(tags: tags, extras: extras)))
     }
 
     /// Records something that happened, attached to the next events (the last 50 are kept). No personal data.

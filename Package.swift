@@ -6,8 +6,7 @@ let package = Package(
     name: "SentinelKit",
     platforms: [
         .iOS(.v15),
-        // macOS only lets `swift test` run on the host; the SDK targets iOS.
-        .macOS(.v12),
+        .macOS(.v13),
     ],
     products: [
         .library(name: "SentinelKit", targets: ["SentinelKit"]),

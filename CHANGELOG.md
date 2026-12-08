@@ -5,12 +5,35 @@ e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Até a 1.0, uma
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Adicionado
 
+- macOS 13+ como plataforma (`.macOS(.v13)`):
+  - ciclo de vida do AppKit: a fila é enviada quando o app deixa de ser o ativo (`willResignActive`), disparada quando
+    volta (`didBecomeActive`) e enviada ao fechar (`willTerminate`), esperando até 2 s;
+  - `NSApplicationCrashOnExceptions` registrado como valor padrão (`register(defaults:)`), que o app pode desligar,
+    e um gancho em `-[NSApplication reportException:]` que grava como crash as exceções que o AppKit pega no loop de
+    eventos;
+  - o handler de `NSException` é posto de volta depois que o app abre, se o `NSApplication` o trocou pelo do AppKit;
+  - MetricKit no macOS (`#if canImport(MetricKit)`);
+  - fila em `Caches/<bundle id>/SentinelKit/`, para que dois apps não dividam a fila;
+  - `device.model` com o identificador do Mac (`hw.model`).
+- `Options.beforeSend`: recebe cada evento antes de ir para a fila (erros, mensagens, MetricKit e a `NSException` no
+  momento do crash) e devolve o evento alterado ou `nil` para descartar. Para isso `Event`, `ExceptionValue`,
+  `Mechanism`, `StackFrame` e `Breadcrumb` passaram a ser públicos, com inicializadores.
+- `tags:` e `extras:` em `Sentinel.capture(_:tags:extras:)` e `Sentinel.capture(message:level:tags:extras:)`, só para
+  aquele evento. Os padrões vazios mantêm as chamadas da 0.1.0 compilando.
+- App de exemplo também no macOS 14+, com o botão "Crash: NSException in background" e um `beforeSend` que troca a
+  pasta do usuário por `~`.
 - `debug_meta.images` também nos erros capturados e nas exceções `NSException` (antes só nos crashes do MetricKit):
   cada binário citado pelos frames vai com UUID (`debug_id`), endereço de carga (`image_addr`), tamanho
   (`image_size`), arquitetura (`arch`) e caminho (`code_file`, relativo à pasta do app, como `MeuApp.app/MeuApp`, para
   não enviar o caminho de instalação), para que um servidor Sentinel com o dSYM daquela build possa casar os binários.
+
+### Corrigido
+
+- Uma exceção que chega ao SDK por dois caminhos no mesmo crash é gravada uma vez só.
 
 ## [0.1.0] - 2026-11-25
 
@@ -33,5 +56,6 @@ Primeira versão.
 - `PrivacyInfo.xcprivacy` com dados de diagnóstico não ligados à identidade, sem rastreamento.
 - App de exemplo em `Example/` e teste opcional contra um servidor real (`swift test --filter LiveServer`).
 
-[Unreleased]: https://github.com/didisouzacosta/sentinel-ios/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/didisouzacosta/sentinel-ios/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/didisouzacosta/sentinel-ios/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/didisouzacosta/sentinel-ios/releases/tag/0.1.0

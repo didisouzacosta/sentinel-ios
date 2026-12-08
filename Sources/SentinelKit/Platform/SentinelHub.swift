@@ -1,4 +1,7 @@
 import Foundation
+#if os(macOS)
+    import AppKit
+#endif
 
 /// Turns the synchronous public API into ordered work for the engine.
 ///
@@ -99,11 +102,11 @@ final class SentinelHub: Sendable {
 
     private static func handle(_ command: SentinelCommand, client: SentinelClient) async {
         switch command {
-        case let .captureError(error, addresses):
-            await client.capture(error: error, addresses: addresses)
+        case let .captureError(error, addresses, attributes):
+            await client.capture(error: error, addresses: addresses, attributes: attributes)
 
-        case let .captureMessage(message, level):
-            await client.capture(message: message, level: level)
+        case let .captureMessage(message, level, attributes):
+            await client.capture(message: message, level: level, attributes: attributes)
 
         case let .breadcrumb(breadcrumb):
             await client.addBreadcrumb(breadcrumb)
@@ -168,13 +171,18 @@ final class SentinelHub: Sendable {
     }
 
     /// Installs the crash handlers and sends the queue when the network comes back and when the app goes to or returns
-    /// from the background. Returns objects that must stay alive (the MetricKit subscriber).
+    /// from the background (or, on macOS, quits). Returns objects that must stay alive (the MetricKit subscriber).
     private static func observeSystem(hub: SentinelHub) -> [any Sendable] {
         var observers: [any Sendable] = []
 
         ExceptionCrashHandler.install()
 
-        #if canImport(MetricKit) && os(iOS)
+        #if os(macOS)
+            AppKitExceptions.install()
+            observeLaunch()
+        #endif
+
+        #if canImport(MetricKit)
             observers.append(MetricKitCrashSource.register(hub: hub))
         #endif
 
@@ -190,7 +198,7 @@ final class SentinelHub: Sendable {
             }
         }
 
-        #if canImport(UIKit) && os(iOS)
+        #if (canImport(UIKit) && os(iOS)) || os(macOS)
             LifecycleObserver.observe(
                 .live,
                 flush: {
@@ -206,6 +214,22 @@ final class SentinelHub: Sendable {
 
         return observers
     }
+
+    #if os(macOS)
+        /// Creating `NSApplication` replaces the uncaught exception handler with AppKit's. If the SDK started before
+        /// that, its handler is put back once the app finished launching; if it started later, this changes nothing.
+        private static func observeLaunch() {
+            _ = NotificationCenter.default.addObserver(
+                forName: NSApplication.didFinishLaunchingNotification,
+                object: nil,
+                queue: nil
+            ) { _ in
+                ExceptionCrashHandler.reinstallIfReplacedByAppKit()
+            }
+
+            ExceptionCrashHandler.reinstallIfReplacedByAppKit()
+        }
+    #endif
 
     // MARK: - Methods
 

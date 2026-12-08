@@ -1,26 +1,26 @@
 /// One frame of a stack trace. The server groups and displays by `function`, `filename` and `lineno`;
-/// the addresses are kept for symbolication.
-struct StackFrame: Hashable, Sendable, Encodable {
+/// the addresses are kept for symbolication. `package` is the path of the binary the frame belongs to.
+public struct StackFrame: Hashable, Sendable, Encodable {
 
-    // MARK: - Properties
+    // MARK: - Public Properties
 
-    var function: String?
+    public var function: String?
 
-    var filename: String?
+    public var filename: String?
 
-    var lineNumber: Int?
+    public var lineNumber: Int?
 
-    var package: String?
+    public var package: String?
 
-    var instructionAddress: String?
+    public var instructionAddress: String?
 
-    var imageAddress: String?
+    public var imageAddress: String?
 
-    var inApp: Bool?
+    public var inApp: Bool?
 
     // MARK: - Initializer
 
-    init(
+    public init(
         function: String? = nil,
         filename: String? = nil,
         lineNumber: Int? = nil,
