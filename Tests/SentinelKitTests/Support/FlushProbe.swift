@@ -5,6 +5,9 @@ actor FlushProbe {
 
     private(set) var flushes = 0
 
+    /// Flushes that returned.
+    private(set) var finished = 0
+
     private(set) var triggers = 0
 
     private var isOpen = false
@@ -22,6 +25,8 @@ actor FlushProbe {
         if !isOpen {
             await withCheckedContinuation { held.append($0) }
         }
+
+        finished += 1
     }
 
     func trigger() {

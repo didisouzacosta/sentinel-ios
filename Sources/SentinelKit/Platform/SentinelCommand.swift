@@ -6,8 +6,8 @@ enum SentinelCommand: Sendable {
     // MARK: - Commands
 
     case start(dsn: String, options: Options)
-    case captureError(any Error, addresses: [UInt])
-    case captureMessage(String, Level)
+    case captureError(any Error, addresses: [UInt], EventAttributes = EventAttributes())
+    case captureMessage(String, Level, EventAttributes = EventAttributes())
     case breadcrumb(Breadcrumb)
     case custom(String, String?)
     case grantConsent

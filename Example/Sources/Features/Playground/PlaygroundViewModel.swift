@@ -116,11 +116,21 @@ final class PlaygroundViewModel {
 
     // MARK: - Crashes
 
-    /// Raises an uncaught Objective-C exception (`NSRangeException`): the handler writes it, the next launch sends it.
+    /// Raises an Objective-C exception (`NSRangeException`) in the button action: the SDK writes it, the next launch
+    /// sends it. On macOS AppKit catches it in its event loop, and the SDK makes the app crash instead of carrying on.
     func crashWithException() {
         let empty = NSArray()
 
         _ = empty.object(at: 5)
+    }
+
+    /// The same exception outside the main event loop, where it reaches the uncaught exception handler directly.
+    func crashWithExceptionInBackground() {
+        DispatchQueue.global().async {
+            let empty = NSArray()
+
+            _ = empty.object(at: 5)
+        }
     }
 
     /// A Swift runtime trap: reported by MetricKit on a later launch, on a real device only.

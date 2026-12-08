@@ -55,6 +55,16 @@ struct EventEncodingTests {
         #expect((object["tags"] as? [String: String]) == ["screen": "checkout"])
     }
 
+    @Test("sends extras as a plain string map under extra")
+    func extraField() throws {
+        var event = EventFixtures.message
+
+        event.extra = ["failed_count": "3"]
+
+        #expect(try json(event)["extra"] as? [String: String] == ["failed_count": "3"])
+        #expect(try json(EventFixtures.message)["extra"] == nil)
+    }
+
     @Test("uses Sentry's snake_case keys for frames")
     func frameKeys() throws {
         let object = try json(EventFixtures.handledError)

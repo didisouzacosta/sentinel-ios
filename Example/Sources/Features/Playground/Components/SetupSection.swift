@@ -13,7 +13,9 @@ struct SetupSection: View {
         Section {
             TextField("https://<key>@<host>/<project id>", text: $viewModel.dsn, axis: .vertical)
                 .font(.footnote.monospaced())
+            #if os(iOS)
                 .textInputAutocapitalization(.never)
+            #endif
                 .autocorrectionDisabled()
                 .disabled(viewModel.isStarted)
                 .accessibilityIdentifier("dsn-field")

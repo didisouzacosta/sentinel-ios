@@ -5,6 +5,7 @@ options:
   bundleIdPrefix: com.didisouzacosta
   deploymentTarget:
     iOS: "17.0"
+    macOS: "14.0"
 packages:
   SentinelKit:
     path: ..
@@ -19,7 +20,8 @@ settings:
 targets:
   SentinelExample:
     type: application
-    platform: iOS
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: Sources
         type: syncedFolder
@@ -38,12 +40,16 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.didisouzacosta.SentinelExample
+        # On the Mac it runs without a team, signed ad hoc ("Sign to Run Locally"), outside the sandbox.
+        CODE_SIGN_IDENTITY[sdk=macosx*]: "-"
+        CODE_SIGN_STYLE[sdk=macosx*]: Manual
     scheme:
       testTargets:
         - SentinelExampleTests
   SentinelExampleTests:
     type: bundle.unit-test
-    platform: iOS
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: Tests
         type: syncedFolder
@@ -53,3 +59,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: true
         PRODUCT_BUNDLE_IDENTIFIER: com.didisouzacosta.SentinelExampleTests
+        # XcodeGen writes the iOS host path; a Mac app keeps its executable in Contents/MacOS.
+        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/SentinelExample.app/Contents/MacOS/SentinelExample
+        CODE_SIGN_IDENTITY[sdk=macosx*]: "-"
+        CODE_SIGN_STYLE[sdk=macosx*]: Manual

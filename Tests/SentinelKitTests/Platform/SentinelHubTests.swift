@@ -67,6 +67,40 @@ struct SentinelHubTests {
         }
     }
 
+    @Test("passes each capture's own tags and extras to its event only")
+    func eventAttributes() async throws {
+        try await withTemporaryDirectory { directory in
+            let consentStore = TestConsentStore(.granted)
+            let http = FakeHTTPClient(.status(200))
+            let hub = makeHub(store: EventStore(directory: directory), consentStore: consentStore, http: http)
+
+            defer {
+                consentStore.removeSuite()
+            }
+
+            hub.send(.start(dsn: dsn, options: Options()))
+            hub.send(.captureMessage(
+                "tagged",
+                .warning,
+                EventAttributes(tags: ["result": "failure"], extras: ["n": "3"])
+            ))
+            hub.send(.captureError(SampleError.failed, addresses: [], EventAttributes(tags: ["screen": "home"])))
+            hub.send(.captureMessage("plain", .info))
+            await flush(hub)
+
+            let bodies = try await http.requests.map { request in
+                try #require(request.httpBody.flatMap { String(bytes: $0, encoding: .utf8) })
+            }
+
+            #expect(bodies.count == 3)
+            #expect(bodies[0].contains("\"tags\":{\"result\":\"failure\"}"))
+            #expect(bodies[0].contains("\"extra\":{\"n\":\"3\"}"))
+            #expect(bodies[1].contains("\"tags\":{\"screen\":\"home\"}"))
+            #expect(!bodies[2].contains("\"tags\""))
+            #expect(!bodies[2].contains("\"extra\""))
+        }
+    }
+
     @Test("a flush waiting for the network does not hold the next calls")
     func flushDoesNotBlock() async throws {
         try await withTemporaryDirectory { directory in
@@ -192,5 +226,11 @@ struct SentinelHubTests {
             #expect(consentStore.load() == .granted)
             #expect(await http.requests.count == 1)
         }
+    }
+
+    // MARK: - Doubles
+
+    private enum SampleError: Error {
+        case failed
     }
 }

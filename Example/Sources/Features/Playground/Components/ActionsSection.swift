@@ -26,12 +26,17 @@ struct ActionsSection: View {
 
             Section {
                 Button("Crash: NSException", role: .destructive, action: viewModel.crashWithException)
+                Button(
+                    "Crash: NSException in background",
+                    role: .destructive,
+                    action: viewModel.crashWithExceptionInBackground
+                )
                 Button("Crash: fatalError", role: .destructive, action: viewModel.crashWithFatalError)
             } header: {
                 Text("Crashes")
             } footer: {
                 Text(
-                    "Open the app again afterwards. NSException is sent on that launch; fatalError arrives through MetricKit, on a real device only."
+                    "Open the app again afterwards. NSException is sent on that launch; fatalError arrives through MetricKit, on a real iPhone or Mac only."
                 )
             }
         }

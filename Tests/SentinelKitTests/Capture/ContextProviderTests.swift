@@ -24,6 +24,16 @@ struct ContextProviderTests {
         #expect((contexts.device?.memorySize ?? 0) > 0)
     }
 
+    #if os(macOS)
+        @Test("on a Mac the device model is the hardware model (Mac14,2), not the CPU architecture")
+        func macModel() throws {
+            let model = try #require(ContextProvider.contexts(app: app).device?.model)
+
+            #expect(!model.isEmpty)
+            #expect(!["arm64", "arm64e", "x86_64", "unknown"].contains(model))
+        }
+    #endif
+
     @Test("never collects personal data such as the device name")
     func noPersonalData() throws {
         let data = try SentinelJSON.encoder.encode(ContextProvider.contexts(app: app))

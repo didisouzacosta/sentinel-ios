@@ -36,11 +36,22 @@ actor EventStore {
     // MARK: - Type Methods
 
     /// `Caches/SentinelKit/`, which the system may clear under disk pressure but never backs up.
-    static func defaultDirectory() -> URL {
+    ///
+    /// On macOS `Caches/` belongs to the user, not to the app (unless it is sandboxed), so the queue goes in
+    /// `Caches/<bundle id>/SentinelKit/`: two apps with the SDK must never send each other's envelopes.
+    static func defaultDirectory(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
 
-        return caches.appendingPathComponent("SentinelKit", isDirectory: true)
+        #if os(macOS)
+            let owner = bundleIdentifier ?? ProcessInfo.processInfo.processName
+
+            return caches
+                .appendingPathComponent(owner, isDirectory: true)
+                .appendingPathComponent("SentinelKit", isDirectory: true)
+        #else
+            return caches.appendingPathComponent("SentinelKit", isDirectory: true)
+        #endif
     }
 
     /// Writes one envelope and trims the queue. Synchronous so the crash handler can use it while the app dies.

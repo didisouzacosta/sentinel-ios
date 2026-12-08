@@ -65,13 +65,18 @@ enum ContextProvider {
         )
     }
 
-    /// `iPhone17,1` on a device; on the simulator, the model it simulates.
+    /// `iPhone17,1` on a device; on the simulator, the model it simulates; `Mac14,2` on a Mac, where `hw.machine` is
+    /// only the CPU architecture.
     private static func modelIdentifier() -> String {
         if isSimulator, let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return simulated
         }
 
-        return sysctlString("hw.machine") ?? sysctlString("hw.model") ?? "unknown"
+        #if os(macOS)
+            return sysctlString("hw.model") ?? sysctlString("hw.machine") ?? "unknown"
+        #else
+            return sysctlString("hw.machine") ?? sysctlString("hw.model") ?? "unknown"
+        #endif
     }
 
     private static func sysctlString(_ name: String) -> String? {

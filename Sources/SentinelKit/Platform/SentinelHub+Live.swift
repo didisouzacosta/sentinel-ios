@@ -4,7 +4,7 @@ extension SentinelHub {
 
     // MARK: - Production
 
-    /// The app's single hub: consent in `UserDefaults`, the queue in `Caches/SentinelKit/`.
+    /// The app's single hub: consent in `UserDefaults`, the queue in `EventStore.defaultDirectory()`.
     static let live = SentinelHub(
         consentStore: UserDefaultsConsentStore(),
         store: EventStore(directory: EventStore.defaultDirectory()),

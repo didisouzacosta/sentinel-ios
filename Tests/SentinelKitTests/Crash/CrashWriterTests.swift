@@ -7,9 +7,14 @@ struct CrashWriterTests {
 
     // MARK: - Helpers
 
-    private func snapshot(in directory: URL, consentAllowsCapture: Bool = true) -> CrashSnapshot {
+    private func snapshot(
+        in directory: URL,
+        consentAllowsCapture: Bool = true,
+        beforeSend: (@Sendable (Event) -> Event?)? = nil
+    ) -> CrashSnapshot {
         var options = Options()
         options.release = "com.example.shop@3.2.0+412"
+        options.beforeSend = beforeSend
 
         var scope = Scope()
         scope.add(Breadcrumb(category: "ui", message: "Tapped Pay"))
@@ -161,6 +166,48 @@ struct CrashWriterTests {
 
             #expect(CrashWriter.handlerCrashDate(in: directory, now: crashTime.addingTimeInterval(8 * 86400)) == nil)
             #expect(CrashWriter.handlerCrashDate(in: directory, now: crashTime) == nil)
+        }
+    }
+
+    // MARK: - Before Send
+
+    @Test("the crash passes through beforeSend before it is written")
+    func beforeSendRewritesCrash() async throws {
+        try await withTemporaryDirectory { directory in
+            let crashSnapshot = snapshot(in: directory) { event in
+                var event = event
+
+                event.exceptions = event.exceptions?.map { exception in
+                    var exception = exception
+
+                    exception.value = "scrubbed"
+                    return exception
+                }
+
+                return event
+            }
+
+            #expect(writeCrash(crashSnapshot))
+
+            let stored = try #require(try await EventStore(directory: directory).pending().first)
+            let values = try (event(at: stored.url)["exception"] as? [String: Any])?["values"] as? [[String: Any]]
+
+            #expect(values?.first?["value"] as? String == "scrubbed")
+            #expect(values?.first?["type"] as? String == "NSRangeException")
+        }
+    }
+
+    @Test("a crash beforeSend drops writes no envelope but keeps the marker, so MetricKit's copy stays out too")
+    func beforeSendDropsCrash() async throws {
+        try await withTemporaryDirectory { directory in
+            let crashSnapshot = snapshot(in: directory) { _ in nil }
+
+            let written = writeCrash(crashSnapshot)
+            let pending = try await EventStore(directory: directory).pending()
+
+            #expect(!written)
+            #expect(pending.isEmpty)
+            #expect(CrashWriter.handlerCrashDate(in: directory) != nil)
         }
     }
 

@@ -13,11 +13,17 @@ struct EventBuilder: Sendable {
 
     // MARK: - Methods
 
-    func event(for error: any Error, addresses: [UInt], scope: Scope, at date: Date) -> Event {
+    func event(
+        for error: any Error,
+        addresses: [UInt],
+        scope: Scope,
+        attributes: EventAttributes = EventAttributes(),
+        at date: Date
+    ) -> Event {
         let descriptor = ErrorDescriptor(error)
         let trace = stackTraceBuilder.resolve(addresses)
 
-        var event = base(level: .error, scope: scope, at: date)
+        var event = base(level: .error, scope: scope, attributes: attributes, at: date)
         event.exception = ExceptionList(
             values: [
                 ExceptionValue(
@@ -36,7 +42,7 @@ struct EventBuilder: Sendable {
     func event(exceptionName: String, reason: String, addresses: [UInt], scope: Scope, at date: Date) -> Event {
         let trace = stackTraceBuilder.resolve(addresses)
 
-        var event = base(level: .fatal, scope: scope, at: date)
+        var event = base(level: .fatal, scope: scope, attributes: EventAttributes(), at: date)
         event.exception = ExceptionList(
             values: [
                 ExceptionValue(
@@ -51,15 +57,23 @@ struct EventBuilder: Sendable {
         return event
     }
 
-    func event(message: String, level: Level, scope: Scope, at date: Date) -> Event {
-        var event = base(level: level, scope: scope, at: date)
+    func event(
+        message: String,
+        level: Level,
+        scope: Scope,
+        attributes: EventAttributes = EventAttributes(),
+        at date: Date
+    ) -> Event {
+        var event = base(level: level, scope: scope, attributes: attributes, at: date)
         event.message = message
         return event
     }
 
     // MARK: - Private Methods
 
-    private func base(level: Level, scope: Scope, at date: Date) -> Event {
+    private func base(level: Level, scope: Scope, attributes: EventAttributes, at date: Date) -> Event {
+        let scope = attributes.applying(to: scope)
+
         var event = Event(timestamp: date, level: level)
         event.release = options.release
         event.environment = options.environment
@@ -67,6 +81,7 @@ struct EventBuilder: Sendable {
         event.contexts = contexts
         event.breadcrumbs = scope.breadcrumbs.isEmpty ? nil : scope.breadcrumbs
         event.tags = scope.custom.isEmpty ? nil : scope.custom
+        event.extra = attributes.extras.isEmpty ? nil : attributes.extras
         return event
     }
 }
