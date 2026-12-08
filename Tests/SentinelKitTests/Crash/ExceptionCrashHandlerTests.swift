@@ -132,7 +132,7 @@ struct ExceptionCrashHandlerTests {
     }
 
     #if os(macOS)
-        @Test("recognizes code that lives in AppKit, like the handler NSApplication installs")
+        @Test("recognizes code that lives in AppKit (NSBeep stands in for its uncaught handler, which is not exported)")
         func recognizesAppKit() throws {
             let appKitFunction = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "NSBeep"))
 

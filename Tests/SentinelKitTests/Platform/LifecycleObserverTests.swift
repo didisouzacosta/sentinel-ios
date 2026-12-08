@@ -37,6 +37,17 @@ struct LifecycleObserverTests {
         return center
     }
 
+    /// Posts from a Dispatch thread, as AppKit posts from the main thread: the observer blocks that thread while the
+    /// flush runs, and blocking a test's own thread could starve the pool the flush needs.
+    private func postOffThePool(_ name: Notification.Name, to center: NotificationCenter) async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                center.post(name: name, object: nil)
+                continuation.resume()
+            }
+        }
+    }
+
     // MARK: - Background
 
     @Test("going to the background flushes and holds background time until the flush ends")
@@ -109,7 +120,7 @@ struct LifecycleObserverTests {
         let center = observe(tasks: tasks, probe: probe)
 
         await probe.open()
-        center.post(name: Self.terminate, object: nil)
+        await postOffThePool(Self.terminate, to: center)
 
         #expect(await probe.finished == 1)
         #expect(await tasks.log.isEmpty)
@@ -121,7 +132,7 @@ struct LifecycleObserverTests {
         let center = observe(tasks: FakeBackgroundTasks(), probe: probe, terminationTimeout: 0.2)
         let start = Date()
 
-        center.post(name: Self.terminate, object: nil)
+        await postOffThePool(Self.terminate, to: center)
 
         let elapsed = Date().timeIntervalSince(start)
 

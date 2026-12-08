@@ -21,6 +21,9 @@ public struct Options: Sendable {
     /// It runs for captured errors and messages, for native crashes MetricKit reports and, synchronously on the
     /// crashing thread, for uncaught `NSException`s. So keep it fast and self-contained: no locks, no waiting for
     /// the main thread or other work, nothing that can throw an Objective-C exception. An event it drops is gone.
+    ///
+    /// Return the event you received, changed, or `nil`. A new `Event(...)` built from scratch loses the contexts,
+    /// `debug_meta` and SDK details the SDK filled in.
     public var beforeSend: (@Sendable (Event) -> Event?)?
 
     // MARK: - Initializer

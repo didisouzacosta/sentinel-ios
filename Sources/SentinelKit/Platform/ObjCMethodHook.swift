@@ -15,9 +15,9 @@
         // MARK: - Type Methods
 
         /// Replaces the implementation of `selector` in `targetClass` (as found by the runtime, possibly inherited)
-        /// with
-        /// one that calls `hook` and then the original. `false` when the class has no such method. Call it once per
-        /// method: each call adds another hook.
+        /// with one that calls `hook` and then the original. `false` when the class has no such method. Call it once
+        /// per method: each call adds another hook. An inherited method is replaced where it is defined, so every
+        /// subclass sees the hook, except a subclass that overrides the method without calling `super`.
         static func runBefore(
             _ selector: Selector,
             in targetClass: AnyClass,

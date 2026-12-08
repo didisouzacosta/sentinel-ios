@@ -177,6 +177,7 @@ O mesmo pacote, com o que muda num app de Mac:
   - Com a chave ligada, o AppKit derruba o app de dentro de `-[NSApplication reportException:]` sem chamar o
     handler de exceções não tratadas. Por isso o SDK põe um gancho nesse método (via runtime do Objective-C, o mesmo
     caminho do `enableUncaughtNSExceptionReporting` do Sentry): ele grava o crash e chama o método original.
+    Uma subclasse de `NSApplication` que sobrescreva `reportException:` sem chamar `super` passa por cima do gancho.
 - **Handler de exceções:** criar o `NSApplication` troca qualquer handler instalado antes pelo do AppKit. O SDK
   confere isso de novo quando o app termina de abrir e, se o AppKit trocou o handler, põe o seu de volta (o do AppKit
   passa a ser chamado depois). Um handler que outro código instalou depois é mantido.

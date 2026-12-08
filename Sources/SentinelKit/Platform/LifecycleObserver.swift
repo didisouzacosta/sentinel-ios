@@ -47,13 +47,14 @@ enum LifecycleObserver {
     /// Blocks the calling thread until `flush` ends or `timeout` passes.
     ///
     /// Bridge: the process exits as soon as the termination notification returns, so the only way to let the send
-    /// finish is to wait for it synchronously. The flush starts off the calling actor (`@concurrent`) and the SDK's
-    /// send path never needs the main thread, so waiting on the main thread cannot deadlock; the timeout bounds how
-    /// long quitting can take when the network is slow.
+    /// finish is to wait for it synchronously. This function is nonisolated, so the task runs on the global executor
+    /// (`@concurrent` would say so, but needs Swift 6.2 and the package supports 6.0), and the SDK's send path never
+    /// needs the main thread, so waiting on the main thread cannot deadlock; the timeout bounds how long quitting can
+    /// take when the network is slow.
     private static func flushBeforeExit(_ flush: @escaping @Sendable () async -> Void, timeout: TimeInterval) {
         let done = DispatchSemaphore(value: 0)
 
-        Task { @concurrent in
+        Task {
             await flush()
             done.signal()
         }
