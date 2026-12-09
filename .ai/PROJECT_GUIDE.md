@@ -56,7 +56,7 @@ dependências, navegação, persistência e integrações externas.
 
 - Fonte de verdade de cada estado: o escopo (usuário, tags, breadcrumbs) num `actor` (S2). Os modelos são valores imutáveis.
 - Isolamento de atores e tarefas: nada de `@MainActor` no SDK, exceto ao ler `UIDevice` e no tempo de segundo plano (`BackgroundTaskRunning`, `BackgroundTime`, `UIKitBackgroundTasks`), porque `UIApplication` só pode ser usado no main actor. Nada de `Task.detached` ou `nonisolated(unsafe)`; `@unchecked Sendable` só no `CrashSnapshotStore` (documentado no brief).
-- Pontes síncronas no macOS (documentadas nos tipos): o `willTerminate` espera o envio na main thread com um `DispatchSemaphore` e um `Task` sem isolamento (sem `@concurrent`, que exige Swift 6.2; o pacote aceita 6.0), com prazo de 2 s (`LifecycleObserver`); o gancho em `-[NSApplication reportException:]` (`ObjCMethodHook`, instalado uma vez por um `static let` em `AppKitExceptions`) roda na thread do AppKit e só grava pelo `CrashSnapshotStore`.
+- Pontes síncronas no macOS (documentadas nos tipos): o `willTerminate` espera o envio na main thread com um `DispatchSemaphore` e um `Task` sem isolamento (sem `@concurrent`, que exige Swift 6.2; o pacote aceita 6.0), com prazo de 2 s (`LifecycleObserver`). O SDK não troca implementações de métodos do AppKit (sem `method_setImplementation` nem swizzling): o gancho em `-[NSApplication reportException:]` da 0.2.0 travava o loop de eventos de um app real e foi removido.
 - Extensões de app: o SDK não pode citar API indisponível em extensões (`UIApplication.shared` e afins), senão quebra o build de widgets e extensões que o usem. Confira com `swiftc -typecheck -application-extension` (comando em "Testes e validação").
 - Cancelamento: o envio aceita cancelamento e um envelope cancelado continua em disco.
 - Limites: no máximo 50 breadcrumbs e 10 envelopes em disco (o mais antigo é reciclado).
@@ -112,11 +112,11 @@ validação em dispositivo físico e de serviços externos.
 - Segurança em extensões: `xcrun -sdk iphonesimulator swiftc -typecheck -parse-as-library -module-name SentinelKit -swift-version 6 -application-extension -target arm64-apple-ios15.0-simulator $(find Sources -name '*.swift')` deve terminar sem erros.
 - Segurança em extensões no macOS: o mesmo comando com `xcrun -sdk macosx` e `-target arm64-apple-macos13.0`.
 - Build e simulador: `xcodebuild test -scheme SentinelKit -destination 'platform=iOS Simulator,name=iPhone 17'`.
-- Crashes no Mac (manual): app de exemplo com um DSN inalcançável e consentimento não decidido, "Crash: NSException" com um clique de mouse de verdade (o `AXPress` da acessibilidade não passa pelo loop de eventos) e "Crash: NSException in background"; cada crash deve deixar um envelope em `~/Library/Caches/<bundle id>/SentinelKit/`.
+- Crashes no Mac (manual): app de exemplo com um DSN inalcançável e consentimento não decidido. "Crash: NSException in background" deve deixar um envelope em `~/Library/Caches/<bundle id>/SentinelKit/`. "Crash: NSException" com um clique de mouse de verdade (o `AXPress` da acessibilidade não passa pelo loop de eventos) derruba o app pelo AppKit sem deixar envelope; esse crash só chega pelo MetricKit (Mac de verdade, app assinado). Depois de um clique que não derruba o app, a janela deve continuar respondendo.
 - Lint: `scripts/lint-swift.sh --fix` e depois `scripts/lint-swift.sh`.
 - Dispositivo físico: crashes do MetricKit (S3), no iPhone e no Mac.
 - Serviços live: produção em https://sentinel.adrianosouzacosta.com.br.
-- Validações ainda não executadas: MetricKit em iPhone físico e em Mac (Developer ID), runtime iOS 15 e envio contra produção (detalhes no brief).
+- Validações ainda não executadas: MetricKit em iPhone físico e em Mac (Developer ID), runtime iOS 15, envio contra produção e, desde a remoção do gancho, o teste manual de "Crash: NSException" no app de exemplo no Mac (janela respondendo antes do clique; o clique derruba o app sem envelope e o crash só chega pelo MetricKit). Detalhes no brief.
 
 ## Entrega
 

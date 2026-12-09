@@ -89,7 +89,7 @@ struct ExceptionCrashHandlerTests {
         #expect(isSame(current, laterHandler))
     }
 
-    @Test("records an exception AppKit is about to crash on without calling the previous uncaught handler")
+    @Test("records an exception without calling the previous uncaught handler")
     func recordsWithoutChaining() async throws {
         try await withTemporaryDirectory { directory in
             let store = CrashSnapshotStore()
@@ -114,7 +114,7 @@ struct ExceptionCrashHandlerTests {
         }
     }
 
-    @Test("writes one crash per process, even when AppKit's handler reports the same exception again")
+    @Test("writes one crash per process, even when the same exception is recorded again")
     func recordsOnce() async throws {
         try await withTemporaryDirectory { directory in
             let store = CrashSnapshotStore()
