@@ -5,6 +5,8 @@ e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Até a 1.0, uma
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-09
+
 ### Corrigido
 
 - macOS: o app parava de processar eventos (a janela congelava, sem crash e sem uso de CPU) depois de certas ações,
@@ -72,6 +74,7 @@ Primeira versão.
 - `PrivacyInfo.xcprivacy` com dados de diagnóstico não ligados à identidade, sem rastreamento.
 - App de exemplo em `Example/` e teste opcional contra um servidor real (`swift test --filter LiveServer`).
 
-[Unreleased]: https://github.com/didisouzacosta/sentinel-ios/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/didisouzacosta/sentinel-ios/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/didisouzacosta/sentinel-ios/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/didisouzacosta/sentinel-ios/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/didisouzacosta/sentinel-ios/releases/tag/0.1.0

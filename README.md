@@ -12,7 +12,7 @@ Envia erros, mensagens e crashes do seu app iOS ou macOS para o
 | Modo de linguagem | O pacote compila em Swift 6 com concorrência estrita. O seu app pode continuar no modo Swift 5, desde que use um compilador Swift 6 (Xcode 16+). |
 | Dependências | Nenhuma. Só Swift, sem Objective-C. |
 
-> **Versão atual:** 0.2.0 (veja o [CHANGELOG](CHANGELOG.md)). A API pode mudar até a 1.0; mudanças entram no
+> **Versão atual:** 0.2.1 (veja o [CHANGELOG](CHANGELOG.md)). A API pode mudar até a 1.0; mudanças entram no
 > CHANGELOG.
 
 ## 1. Pegue o DSN do projeto
@@ -37,7 +37,7 @@ https://github.com/didisouzacosta/sentinel-ios
 Ou no `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/didisouzacosta/sentinel-ios", from: "0.2.0")
+.package(url: "https://github.com/didisouzacosta/sentinel-ios", from: "0.2.1")
 // e no target: .product(name: "SentinelKit", package: "sentinel-ios")
 ```
 
@@ -228,7 +228,7 @@ Sentinel Lab.
 1. DSN: se o MCP "sentinel" estiver conectado, chame `list_projects`, me pergunte qual projeto usar e chame
    `get_project_setup` com a plataforma "ios" (vale também para macOS) para obter o DSN. Sem o MCP, peça o DSN para mim (Sentinel →
    Settings → Client keys). O DSN é público; nunca use nem peça um token `wst_`.
-2. Adicione o pacote por Swift Package Manager (produto "SentinelKit", versão "Up to Next Major" a partir de 0.2.0).
+2. Adicione o pacote por Swift Package Manager (produto "SentinelKit", versão "Up to Next Major" a partir de 0.2.1).
 3. Chame `Sentinel.start(dsn:)` uma única vez no `init()` do `App` (ou no `application(_:didFinishLaunchingWithOptions:)`).
    Defina `environment` como "debug" em builds de debug e "production" nos demais.
    Mantenha `consent = .required` (padrão) e chame `Sentinel.grantConsent()` no ponto onde o app já informa o usuário
