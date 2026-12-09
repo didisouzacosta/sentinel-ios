@@ -116,8 +116,9 @@ final class PlaygroundViewModel {
 
     // MARK: - Crashes
 
-    /// Raises an Objective-C exception (`NSRangeException`) in the button action: the SDK writes it, the next launch
-    /// sends it. On macOS AppKit catches it in its event loop, and the SDK makes the app crash instead of carrying on.
+    /// Raises an Objective-C exception (`NSRangeException`) in the button action. On iOS the SDK writes it and the next
+    /// launch sends it. On macOS AppKit catches it in its event loop and, with `NSApplicationCrashOnExceptions` on,
+    /// ends the app itself: that crash arrives through MetricKit only.
     func crashWithException() {
         let empty = NSArray()
 

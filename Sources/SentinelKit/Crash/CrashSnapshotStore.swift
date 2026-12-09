@@ -40,8 +40,8 @@ final class CrashSnapshotStore: @unchecked Sendable {
         locked { self.snapshot = snapshot }
     }
 
-    /// The snapshot to write a crash with, only the first time: the process is ending, and one exception can reach
-    /// the SDK twice (the uncaught handler chains to AppKit's, which reports it through `reportException:` again).
+    /// The snapshot to write a crash with, only the first time: the process is ending, so at most one crash is written
+    /// per process, however many times the SDK is asked to record one.
     func claimCrash() -> CrashSnapshot? {
         locked {
             guard !hasClaimedCrash, let snapshot else {

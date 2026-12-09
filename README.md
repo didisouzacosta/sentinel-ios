@@ -123,9 +123,10 @@ crash.
    no `init()` do app (é assim que o crash da abertura anterior é enviado). **Forget DSN** apaga o DSN salvo; feche e
    abra o app para informar outro.
 3. Toque em **Grant consent** e depois em **Capture error**: a issue aparece no Sentinel.
-4. **Crash: NSException** derruba o app dentro da ação do botão (no Mac, pelo loop de eventos do AppKit) e **Crash:
-   NSException in background** derruba numa thread de fundo; abra o app de novo e o crash chega ao Sentinel.
-   **Crash: fatalError** só é reportado pelo MetricKit, num iPhone ou Mac de verdade.
+4. **Crash: NSException** derruba o app dentro da ação do botão e **Crash: NSException in background** derruba numa
+   thread de fundo; abra o app de novo e o crash chega ao Sentinel. No Mac, o primeiro passa pelo loop de eventos do
+   AppKit e só é reportado pelo MetricKit (veja [macOS](#macos)). **Crash: fatalError** só é reportado pelo
+   MetricKit, num iPhone ou Mac de verdade.
 
 Para um Sentinel local (`wrangler dev`), use `http://<chave>@127.0.0.1:8787/<id>`: o app de exemplo já libera
 `NSAllowsLocalNetworking`. O projeto é gerado pelo [XcodeGen](https://github.com/yonaskolb/XcodeGen) a partir de
@@ -153,11 +154,10 @@ Não há nada a configurar: `Sentinel.start` liga a captura.
 
 | Tipo | Como chega | O que traz |
 |---|---|---|
-| Exceção Objective-C não tratada (`NSException`, por exemplo índice fora do array em código Foundation) | Gravada no aparelho no momento do crash e enviada na abertura seguinte. O handler que o app já tinha continua sendo chamado. No macOS, também as exceções que o AppKit pega no loop de eventos (veja [macOS](#macos)). | Tipo e motivo da exceção, stack com nomes de função, endereços e o UUID de cada binário (`debug_meta`), breadcrumbs e parâmetros personalizados. |
+| Exceção Objective-C não tratada (`NSException`, por exemplo índice fora do array em código Foundation) | Gravada no aparelho no momento do crash e enviada na abertura seguinte. O handler que o app já tinha continua sendo chamado. No macOS, as exceções que o AppKit pega no loop de eventos derrubam o app e chegam pelo MetricKit (veja [macOS](#macos)). | Tipo e motivo da exceção, stack com nomes de função, endereços e o UUID de cada binário (`debug_meta`), breadcrumbs e parâmetros personalizados (exceto no macOS, no loop de eventos, que chega pelo MetricKit). |
 | Crash nativo: `fatalError`, force unwrap de `nil`, índice fora do array em Swift, acesso inválido à memória | O iOS entrega o relatório pelo MetricKit numa abertura seguinte. | Exceção e sinal (`EXC_BAD_ACCESS`/`SIGSEGV`, `EXC_BREAKPOINT`/`SIGTRAP`…), endereços e o UUID de cada binário (`debug_meta`), prontos para simbolização. Breadcrumbs da sessão que caiu não estão disponíveis. |
 
-- **Um crash, um evento:** se a mesma exceção chega ao SDK por dois caminhos (no macOS, o handler do AppKit a
-  reporta de novo), só a primeira é gravada.
+- **Um crash, um evento:** o SDK grava no máximo um crash por processo.
 - **Duplicatas:** quando o SDK grava uma exceção, ele anota a hora. O relatório do MetricKit da mesma janela é reconhecido e ignorado uma vez, e a anotação expira em 7 dias. Se o handler não chegou a gravar (crash antes do `Sentinel.start`, por exemplo), o MetricKit reporta a exceção com nome e mensagem.
 - **Binários (`debug_meta`):** os erros capturados com `Sentinel.capture(_:)` e as exceções levam, para cada binário citado pelos frames, o UUID, o endereço de carga, o tamanho e a arquitetura; os crashes nativos (MetricKit) levam o UUID e o endereço de carga. Isso serve para que um servidor Sentinel com o dSYM daquela build possa casar os binários.
 - **Nomes de função:** nos erros e nas exceções, vêm do próprio aparelho e podem ser aproximados em builds de release sem símbolos. Nos crashes nativos ainda não há nomes: o Sentinel ainda não simboliza, então esses frames mostram binário e endereço.
@@ -175,9 +175,13 @@ O mesmo pacote, com o que muda num app de Mac:
   - Como é um valor *registrado*, o seu app pode desligar: `UserDefaults.standard.set(false, forKey:
     "NSApplicationCrashOnExceptions")`. Desligado, o app segue depois da exceção e nada é enviado.
   - Com a chave ligada, o AppKit derruba o app de dentro de `-[NSApplication reportException:]` sem chamar o
-    handler de exceções não tratadas. Por isso o SDK põe um gancho nesse método (via runtime do Objective-C, o mesmo
-    caminho do `enableUncaughtNSExceptionReporting` do Sentry): ele grava o crash e chama o método original.
-    Uma subclasse de `NSApplication` que sobrescreva `reportException:` sem chamar `super` passa por cima do gancho.
+    handler de exceções não tratadas, então o SDK não grava nada nesse momento. O crash chega pelo MetricKit numa
+    abertura seguinte, com a pilha da thread que caiu (endereços e `debug_meta`) e, quando o diagnóstico traz
+    `objectiveCexceptionReason`, o nome e a mensagem da exceção; sem a pilha da `NSException`, sem breadcrumbs e sem
+    parâmetros personalizados da sessão que caiu.
+  - O SDK não troca nenhum método do AppKit. Até a 0.2.0 ele punha um gancho em `reportException:` para gravar a
+    exceção na hora; isso travava o processamento de eventos de um app real (a janela parava de responder), mesmo
+    sem o gancho ser chamado, e foi removido.
 - **Handler de exceções:** criar o `NSApplication` troca qualquer handler instalado antes pelo do AppKit. O SDK
   confere isso de novo quando o app termina de abrir e, se o AppKit trocou o handler, põe o seu de volta (o do AppKit
   passa a ser chamado depois). Um handler que outro código instalou depois é mantido.
@@ -189,7 +193,8 @@ O mesmo pacote, com o que muda num app de Mac:
 - **Aparelho:** `device.model` é o identificador do Mac (`Mac16,10`), lido de `hw.model`.
 - **MetricKit:** ligado no macOS 13+ como no iOS. A Apple documenta o MetricKit no macOS, mas a entrega de
   `MXCrashDiagnostic` para um app distribuído fora da Mac App Store (Developer ID) não foi confirmada num teste real.
-  Até lá, conte com as exceções (`NSException`) e trate os crashes nativos do Mac como "podem não chegar".
+  Até lá, conte com as exceções (`NSException`) fora do loop de eventos e trate os crashes nativos do Mac, e as
+  exceções no loop de eventos (que chegam pelo MetricKit), como "podem não chegar".
 - **Sandbox:** um app com App Sandbox precisa do entitlement `com.apple.security.network.client` para enviar
   eventos.
 

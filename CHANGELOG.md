@@ -5,6 +5,22 @@ e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Até a 1.0, uma
 
 ## [Unreleased]
 
+### Corrigido
+
+- macOS: o app parava de processar eventos (a janela congelava, sem crash e sem uso de CPU) depois de certas ações,
+  como visto no CleanerXcode 1.1.1 ao tocar em "Clean". A causa era o gancho em `-[NSApplication reportException:]`:
+  bastava trocar a implementação do método, mesmo sem o gancho ser chamado. O SDK não troca mais nenhum método do
+  AppKit.
+
+### Removido
+
+- macOS: o gancho em `-[NSApplication reportException:]` (e o `ObjCMethodHook`). `NSApplicationCrashOnExceptions`
+  continua registrado como valor padrão, então o AppKit ainda derruba o app numa exceção do loop de eventos, mas esse
+  crash não é mais gravado na hora: chega pelo MetricKit numa abertura seguinte, com a pilha da thread que caiu e,
+  quando o diagnóstico traz `objectiveCexceptionReason`, o nome e a mensagem da exceção; sem a pilha da `NSException`,
+  breadcrumbs e parâmetros personalizados. As exceções fora do loop de eventos continuam gravadas na hora pelo handler
+  de `NSException`.
+
 ## [0.2.0] - 2026-12-08
 
 ### Adicionado

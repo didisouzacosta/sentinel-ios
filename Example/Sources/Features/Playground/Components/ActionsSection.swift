@@ -36,7 +36,7 @@ struct ActionsSection: View {
                 Text("Crashes")
             } footer: {
                 Text(
-                    "Open the app again afterwards. NSException is sent on that launch; fatalError arrives through MetricKit, on a real iPhone or Mac only."
+                    "Open the app again afterwards. NSException is sent on that launch; fatalError arrives through MetricKit, on a real iPhone or Mac only. On a Mac, an NSException in a button action arrives through MetricKit only."
                 )
             }
         }

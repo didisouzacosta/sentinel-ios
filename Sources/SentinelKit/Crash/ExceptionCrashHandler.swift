@@ -5,7 +5,8 @@ import Foundation
 ///
 /// On macOS, creating `NSApplication` replaces whatever handler was installed with AppKit's own, so the hub calls
 /// `reinstallIfReplacedByAppKit()` once the app finished launching. Exceptions AppKit catches in its event loop never
-/// reach this handler; `AppKitExceptions` records those.
+/// reach this handler: with `NSApplicationCrashOnExceptions` on (see `AppKitExceptions`) AppKit ends the app itself,
+/// and that crash arrives through MetricKit on a later launch.
 enum ExceptionCrashHandler {
 
     // MARK: - Type Properties
@@ -47,9 +48,8 @@ enum ExceptionCrashHandler {
         store.previous?(exception)
     }
 
-    /// Writes the crash without calling any other handler: for exceptions that crash the app outside the uncaught
-    /// exception handler (AppKit with `NSApplicationCrashOnExceptions`). Only the first crash of the process is
-    /// written.
+    /// Writes the crash without calling any other handler; `handle` calls the previous handler afterwards. Only the
+    /// first crash of the process is written.
     static func record(_ exception: NSException, store: CrashSnapshotStore = snapshots) {
         guard let snapshot = store.claimCrash() else {
             return
